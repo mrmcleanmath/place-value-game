@@ -1,684 +1,299 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Place Value — Game + Worksheet · Created by Mr. McLean Math</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Place Value – Mr. McLean Math</title>
 <style>
-  :root{
-    --bg:#0b1226; --card:#101828; --text:#e5e7eb; --muted:#9ca3af; --line:#1f2937;
-    --accent:#38bdf8; --ok:#22c55e; --bad:#ef4444; --btn:#0f172a; --focus:#7dd3fc;
-    --tile:#132247; --tileHover:#1d2f5d; --drop:#0f1a30; --dropActive:#14304f;
-  }
-  *{box-sizing:border-box}
-  html,body{height:100%}
-  body{
-    margin:0; font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial;
-    background:linear-gradient(180deg,#0b1226 0%, #0e1533 70%); color:var(--text);
-  }
-  .wrap{max-width:1150px; margin:0 auto; padding:16px}
-  header{display:flex; flex-wrap:wrap; gap:10px 12px; align-items:center; justify-content:space-between; padding:10px 0 8px 0}
-  header h1{font-size:18px; margin:0; font-weight:600; color:#f3f4f6}
-  .controls{display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center}
-  .control{display:flex; align-items:center; gap:6px; background:rgba(255,255,255,0.04); border:1px solid var(--line); padding:6px 8px; border-radius:10px}
-  select, button, input[type="checkbox"]{font:inherit}
-  select, .btn{ background:#0f172a; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:8px 10px; cursor:pointer; }
-  select:focus, .btn:focus, .tile:focus, .drop:focus, .wcard button:focus{outline:3px solid var(--focus); outline-offset:2px}
-  .btn.primary{background:#0c1b3a}
-  .btn.secondary{background:#0c243a}
-  .btn.ghost{background:transparent; border-color:#334155}
-  .row{display:grid; gap:14px}
-  @media (min-width:1000px){ .row{grid-template-columns: 3fr 2fr} }
-  .card{
-    background:linear-gradient(180deg,#0f172a, #0b1226); border:1px solid var(--line);
-    border-radius:16px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,0.3);
-  }
-  .number{
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
-    font-size:44px; letter-spacing:1px; text-align:center; margin:6px 0 2px 0; white-space:pre; user-select:none;
-  }
-  .under{ text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 3px; }
-  .prompt{text-align:center; color:#cbd5e1; margin:0 0 8px 0; font-size:16px}
-  .subtle{color:#9ca3af; font-size:13px}
-
-  /* Game: tiles & drops */
-  .drops{display:grid; gap:10px; grid-template-columns: 1fr 1fr; margin-top:8px}
-  .drop{
-    min-height:56px; display:flex; align-items:center; justify-content:center; padding:10px 12px;
-    border:2px dashed #3b475a; border-radius:12px; background:var(--drop); color:#e5e7eb; user-select:none;
-  }
-  .drop.active{ border-color:var(--accent); background:var(--dropActive) }
-  .drop .placeholder{ color:#9ca3af; }
-  .racks{display:grid; gap:12px; grid-template-columns: 1fr 1fr; margin-top:10px}
-  .rackTitle{color:#cbd5e1; font-size:14px; margin-bottom:4px}
-  .rack{display:flex; flex-wrap:wrap; gap:8px}
-  .tile{
-    padding:10px 12px; min-width:64px; display:inline-flex; align-items:center; justify-content:center;
-    background:var(--tile); border:1px solid #2a3a73; border-radius:12px; cursor:grab; user-select:none; color:#e5e7eb;
-  }
-  .tile:hover{ background:var(--tileHover) }
-  .tile:active{ cursor:grabbing }
-  .tile[aria-pressed="true"]{ box-shadow:0 0 0 3px var(--accent) inset }
-
-  .centerControls{display:flex; gap:8px; justify-content:flex-end; margin-top:12px}
-  .feedback{margin-top:10px; padding:10px; border-radius:12px; border:1px solid var(--line); background:#0c162a}
-  .feedback.ok{border-color:#134e4a; background:#052e2b}
-  .feedback.bad{border-color:#4c1d1d; background:#2a0c0c}
-  .steps{margin-top:10px; border:1px solid var(--line); border-radius:12px}
-  .steps summary{cursor:pointer; padding:10px 12px; background:#0b182e; border-bottom:1px solid var(--line)}
-  .steps .content{padding:10px 12px; line-height:1.5}
-
-  /* Worksheet */
-  .wControls{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:6px 0 8px}
-  .wgrid{display:grid; gap:10px; grid-template-columns: repeat(1, minmax(220px, 1fr))}
-  @media (min-width:650px){ .wgrid{ grid-template-columns: repeat(2, minmax(220px, 1fr)); } }
-  @media (min-width:950px){ .wgrid{ grid-template-columns: repeat(3, minmax(220px, 1fr)); } }
-  .wcard{
-    position:relative; /* added so the label can sit in the corner */
-    border:1px solid #334155; border-radius:12px; background:#0f1a30; padding:12px; display:flex; flex-direction:column; gap:8px;
-  }
-  /* small numeric label */
-  .wlabel{
-    position:absolute; top:8px; left:10px;
-    font-weight:700; font-size:14px; color:#cbd5e1; opacity:.9;
-    background:rgba(255,255,255,0.06); border:1px solid #334155; padding:2px 8px; border-radius:999px;
-  }
-  .wq{ font-size:24px; text-align:center; white-space:pre; }
-  .wbtns{display:flex; gap:8px; justify-content:flex-end}
-  .wans{display:none; border-top:1px dashed #334155; padding-top:8px; color:#e5e7eb}
-  .wans .name{font-weight:600}
-  .wans .value{color:#cbd5e1}
-
-  footer{margin:18px 0 8px 0; text-align:center; color:#9ca3af}
-  .popup{
-    position:fixed; left:50%; transform:translateX(-50%); top:18px; background:#0c1b3a; color:#e5e7eb;
-    padding:10px 14px; border:1px solid var(--line); border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,0.4);
-    display:none; z-index:1000
-  }
-  .modal{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,0.55); z-index:1001 }
-  .modal .panel{
-    width:min(920px, 92vw); max-height:82vh; overflow:auto;
-    background:#0d142a; border:1px solid var(--line); border-radius:16px; padding:16px;
-  }
-  .kbd{font-family:ui-monospace,monospace; background:#0b1324; border:1px solid #334155; border-radius:6px; padding:2px 6px}
-
-  /* High contrast */
-  body.hc{--bg:#000; --card:#000; --text:#fff; --muted:#eee; --line:#888; --accent:#fff; --ok:#0f0; --bad:#f00; --btn:#000; --tile:#111; --tileHover:#191919; --drop:#000; --dropActive:#111}
+:root{
+  --bg:#0b1226;--card:#101828;--text:#e5e7eb;--muted:#9ca3af;--line:#1f2937;
+  --accent:#38bdf8;--ok:#22c55e;--bad:#ef4444;--tile:#132247;--tileHover:#1d2f5d;
+  --drop:#0f1a30;--dropActive:#14304f;--shadow:0 10px 30px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,#0b1226,#0e1533 70%);color:var(--text)}
+.wrap{max-width:980px;margin:0 auto;padding:18px 14px 28px}
+header{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}
+h1{margin:0;font-size:clamp(24px,3vw,34px)}
+.subtitle{margin-top:5px;color:var(--muted);font-size:14px}
+.tabs,.levels,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:inherit;background:#0f172a;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:9px 12px;font-weight:800;cursor:pointer}
+button.active,button.primary{background:#0c1b3a;border-color:#2a4c78}
+button:disabled{opacity:.5;cursor:not-allowed}
+.card{background:linear-gradient(180deg,#0f172a,#0b1226);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.label{font-size:12px;color:var(--muted);font-weight:800;margin-bottom:6px}
+.number{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(36px,6vw,54px);letter-spacing:1px;text-align:center;margin:16px 0 4px;white-space:pre}
+.under{text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:3px}
+.prompt{text-align:center;color:#cbd5e1;margin:0 0 12px}
+.drops{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.drop{min-height:60px;display:flex;align-items:center;justify-content:center;padding:10px;border:2px dashed #3b475a;border-radius:12px;background:var(--drop)}
+.drop.active{border-color:var(--accent);background:var(--dropActive)}
+.placeholder{color:var(--muted)}
+.racks{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.rackTitle{color:#cbd5e1;font-size:14px;margin-bottom:6px;font-weight:800}
+.rack{display:flex;flex-wrap:wrap;gap:8px}
+.tile{padding:10px 12px;min-width:64px;display:inline-flex;align-items:center;justify-content:center;background:var(--tile);border:1px solid #2a3a73;border-radius:12px;cursor:grab}
+.tile:hover{background:var(--tileHover)}
+.controls{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.feedback{display:none;margin-top:12px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#0c162a}
+.feedback.ok{display:block;border-color:#134e4a;background:#052e2b}.feedback.bad{display:block;border-color:#4c1d1d;background:#2a0c0c}
+.steps{display:none;margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;line-height:1.5}
+.stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.stat{padding:7px 11px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:800}
+.worksheet{display:none}
+.ws-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+select{font:inherit;background:#0f172a;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.wgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wcard{position:relative;border:1px solid #334155;border-radius:12px;background:#0f1a30;padding:12px}
+.wlabel{position:absolute;top:8px;left:10px;font-size:13px;color:#cbd5e1}
+.wq{font-size:24px;text-align:center;white-space:pre;margin:12px 0 8px}
+.wans{display:none;border-top:1px dashed #334155;padding-top:8px;color:#cbd5e1}
+.wans.show{display:block}
+.footer{text-align:center;color:var(--muted);font-size:12px;margin-top:14px}
+@media(max-width:700px){.drops,.racks,.wgrid{grid-template-columns:1fr}}
+@media print{
+  body{background:#fff;color:#000}.wrap{max-width:none;padding:0}
+  header,#practiceCard,.no-print,.footer{display:none!important}
+  #worksheetCard{display:block!important;background:#fff;color:#000;border:0;box-shadow:none;padding:0}
+  .wgrid{grid-template-columns:repeat(2,1fr)}.wcard{background:#fff;color:#000;border-color:#000}.wans{display:none!important}
+}
 </style>
 </head>
 <body>
-<div id="popup" class="popup" role="status" aria-live="polite"></div>
-
-<!-- How to Play -->
-<div class="modal" id="howtoModal" aria-hidden="true" aria-labelledby="howtoTitle" role="dialog">
-  <div class="panel">
-    <h2 id="howtoTitle" style="margin:6px 0 6px 0;">How to Play — Place Value</h2>
-    <ol style="line-height:1.6">
-      <li><b>Modes:</b> Use the <b>Mode</b> switch to toggle:
-        <ul>
-          <li><b>Game</b> — Drag the correct <i>place name</i> and <i>place value</i> into the slots, then Submit.</li>
-          <li><b>Worksheet</b> — Generate 5/10/15 problems at once. Click <i>Reveal</i> on any card (or <i>Reveal all</i>).</li>
-        </ul>
-      </li>
-      <li><b>Difficulty:</b> Easy → ones/tens; Medium → hundreds/thousands; Hard → millions.</li>
-      <li>Formatting uses <b>spaces</b> (e.g., <code>12 345</code>), no decimals.</li>
-      <li>Keyboard (Game): Drag by clicking, or press <span class="kbd">Tab</span> to focus a tile and <span class="kbd">Enter</span> to place into the focused slot; <span class="kbd">Enter</span> submits; <span class="kbd">Esc</span> clears slots.</li>
-      <li>Scoring (Game): +10 for a correct round. Streak bonus +5 at 5, 10, …</li>
-    </ol>
-    <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:8px">
-      <button class="btn" id="closeHowto">Start</button>
-    </div>
-  </div>
-</div>
-
 <div class="wrap">
-  <header>
-    <h1>Place Value — Game + Worksheet</h1>
-    <div class="controls" role="toolbar" aria-label="Controls">
-      <div class="control">
-        <label for="modeSel">Mode</label>
-        <select id="modeSel" aria-label="Mode select">
-          <option value="game" selected>Game</option>
-          <option value="worksheet">Worksheet</option>
-        </select>
-      </div>
-      <div class="control">
-        <label for="difficulty">Difficulty</label>
-        <select id="difficulty" aria-label="Select difficulty">
-          <option value="easy" selected>Easy</option>
-          <option value="medium">Medium</option>
-          <option value="hard">Hard</option>
-          <option value="mixed">Mixed</option>
-        </select>
-      </div>
-      <div class="control">
-        <label><input type="checkbox" id="timerToggle" /> Timer</label>
-        <select id="timerLen" aria-label="Timer length" disabled>
-          <option value="30">30 s</option>
-          <option value="60" selected>60 s</option>
-          <option value="90">90 s</option>
-          <option value="120">120 s</option>
-        </select>
-        <span id="timeLeft" aria-live="polite" style="min-width:60px; text-align:right; display:inline-block;"></span>
-      </div>
-      <div class="control">
-        <label><input type="checkbox" id="soundToggle" checked /> Sound</label>
-      </div>
-      <div class="control">
-        <label><input type="checkbox" id="contrastToggle" /> High contrast</label>
-      </div>
-      <button class="btn ghost" id="resetBtn" title="Reset session (keeps settings)">Reset</button>
-    </div>
-  </header>
-
-  <div class="row">
-    <!-- MAIN CARD -->
-    <section class="card" aria-labelledby="qTitle">
-      <h2 id="qTitle" style="margin:0 0 6px 0; font-size:16px; color:#cbd5e1;">
-        <span id="titleGame">Round <span id="roundNum">1</span></span>
-        <span id="titleWS" style="display:none">Worksheet Mode</span>
-      </h2>
-
-      <!-- GAME MODE -->
-      <div id="gameMode">
-        <div class="number" id="gameNumber"></div>
-        <p class="prompt">Drag the correct <b>Place Name</b> and <b>Place Value</b> into the slots below.</p>
-
-        <div class="drops">
-          <div id="dropName" class="drop" tabindex="0" aria-label="Drop place name here">
-            <span class="placeholder">Place Name</span>
-          </div>
-          <div id="dropValue" class="drop" tabindex="0" aria-label="Drop place value here">
-            <span class="placeholder">Place Value</span>
-          </div>
-        </div>
-
-        <div class="racks">
-          <div>
-            <div class="rackTitle">Place Names</div>
-            <div id="rackNames" class="rack" aria-label="Place name tiles"></div>
-          </div>
-          <div>
-            <div class="rackTitle">Place Values</div>
-            <div id="rackValues" class="rack" aria-label="Place value tiles"></div>
-          </div>
-        </div>
-
-        <div class="centerControls">
-          <button class="btn secondary" id="clearBtn" aria-label="Clear selections">Clear</button>
-          <button class="btn primary" id="submitBtn" aria-label="Submit answer">Submit</button>
-          <button class="btn" id="nextBtn" aria-label="Next round" disabled>Next</button>
-        </div>
-
-        <div id="feedback" class="feedback" aria-live="polite" style="display:none"></div>
-
-        <details id="steps" class="steps" style="display:none">
-          <summary>Show Steps</summary>
-          <div class="content" id="stepsContent"></div>
-        </details>
-      </div>
-
-      <!-- WORKSHEET MODE -->
-      <div id="wsMode" style="display:none">
-        <div class="wControls">
-          <label for="wsCount">Set size:</label>
-          <select id="wsCount" aria-label="Worksheet set size">
-            <option value="5">5</option>
-            <option value="10">10</option>
-            <option value="15" selected>15</option>
-          </select>
-          <button class="btn primary" id="wsGen">Regenerate</button>
-          <button class="btn" id="wsRevealAll">Reveal all</button>
-          <button class="btn" id="wsHideAll">Hide all</button>
-          <span class="subtle">Click any card’s <b>Reveal</b> to see its answer.</span>
-        </div>
-        <div id="wsGrid" class="wgrid" aria-label="Worksheet problems grid"></div>
-      </div>
-    </section>
-
-    <!-- SUMMARY -->
-    <aside id="summaryCard" class="card">
-      <h3 style="margin:0 0 6px 0; font-size:15px; color:#cbd5e1;">Session Summary</h3>
-      <div id="summary">
-        <div>Total rounds: <span id="sumTotal">0</span></div>
-        <div>Correct rounds: <span id="sumCorrect">0</span></div>
-        <div>Accuracy: <span id="sumAcc">0%</span></div>
-        <div>Score: <span id="sumScore">0</span></div>
-        <div>Streak: <span id="sumStreak">0</span></div>
-      </div>
-      <details id="incorrectList" style="margin-top:8px">
-        <summary>Incorrect Rounds (0)</summary>
-        <div id="incItems" style="margin-top:6px; display:grid; gap:8px"></div>
-      </details>
-      <footer style="margin-top:12px">Created by Mr. McLean Math</footer>
-    </aside>
+<header>
+  <div>
+    <h1>Place Value</h1>
+    <div class="subtitle">Identify the underlined digit’s place and value.</div>
   </div>
+  <div class="tabs">
+    <button id="practiceTab" class="active" type="button">Practice</button>
+    <button id="worksheetTab" type="button">Worksheet</button>
+  </div>
+</header>
+
+<section id="practiceCard" class="card">
+  <div class="toolbar">
+    <div>
+      <div class="label">Difficulty</div>
+      <div class="levels">
+        <button class="level active" data-diff="easy" type="button">Foundation</button>
+        <button class="level" data-diff="medium" type="button">Core</button>
+        <button class="level" data-diff="hard" type="button">Challenge</button>
+      </div>
+    </div>
+    <button id="newBtn" type="button">New Question</button>
+  </div>
+
+  <div id="gameNumber" class="number"></div>
+  <p class="prompt">Place the correct <b>Place Name</b> and <b>Place Value</b> into the slots.</p>
+
+  <div class="drops">
+    <div id="dropName" class="drop" tabindex="0"><span class="placeholder">Place Name</span></div>
+    <div id="dropValue" class="drop" tabindex="0"><span class="placeholder">Place Value</span></div>
+  </div>
+
+  <div class="racks">
+    <div><div class="rackTitle">Place Names</div><div id="rackNames" class="rack"></div></div>
+    <div><div class="rackTitle">Place Values</div><div id="rackValues" class="rack"></div></div>
+  </div>
+
+  <div class="controls">
+    <button id="clearBtn" type="button">Clear</button>
+    <button id="submitBtn" class="primary" type="button">Check</button>
+    <button id="nextBtn" type="button" disabled>Next</button>
+  </div>
+
+  <div id="feedback" class="feedback"></div>
+  <div id="steps" class="steps"></div>
+
+  <div class="stats">
+    <div class="stat">Correct: <span id="correct">0</span></div>
+    <div class="stat">Incorrect: <span id="incorrect">0</span></div>
+  </div>
+</section>
+
+<section id="worksheetCard" class="card worksheet">
+  <div class="ws-top">
+    <div>
+      <div style="font-size:19px;font-weight:900">Worksheet</div>
+      <div id="wsMeta" class="subtitle">Generate place-value questions.</div>
+    </div>
+    <div class="row no-print">
+      <label style="font-size:13px;font-weight:800">Questions
+        <select id="wsCount"><option>5</option><option>10</option><option selected>15</option></select>
+      </label>
+      <button id="wsGen" class="primary" type="button">Generate</button>
+      <button id="wsRevealAll" type="button" disabled>Reveal All</button>
+      <button id="wsHideAll" type="button" disabled>Hide All</button>
+      <button id="printBtn" type="button" disabled>Print</button>
+    </div>
+  </div>
+  <div id="wsGrid" class="wgrid"></div>
+</section>
+
+<div class="footer">Created by Mr. McLean Math.</div>
 </div>
 
 <script>
-(function(){
-  // ---------- Elements ----------
-  const E = s=>document.querySelector(s);
-  const els = {
-    modeSel: E("#modeSel"),
-    difficulty: E("#difficulty"),
-    timerToggle: E("#timerToggle"),
-    timerLen: E("#timerLen"),
-    timeLeft: E("#timeLeft"),
-    soundToggle: E("#soundToggle"),
-    contrastToggle: E("#contrastToggle"),
-    resetBtn: E("#resetBtn"),
-    popup: E("#popup"),
+(() => {
+"use strict";
+const $=id=>document.getElementById(id);
+const randInt=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const sample=a=>a[Math.floor(Math.random()*a.length)];
 
-    // Game
-    titleGame: E("#titleGame"), titleWS: E("#titleWS"),
-    gameMode: E("#gameMode"), wsMode: E("#wsMode"),
-    summaryCard: E("#summaryCard"),
-    roundNum: E("#roundNum"),
-    gameNumber: E("#gameNumber"),
-    dropName: E("#dropName"),
-    dropValue: E("#dropValue"),
-    rackNames: E("#rackNames"),
-    rackValues: E("#rackValues"),
-    clearBtn: E("#clearBtn"),
-    submitBtn: E("#submitBtn"),
-    nextBtn: E("#nextBtn"),
-    feedback: E("#feedback"),
-    steps: E("#steps"),
-    stepsContent: E("#stepsContent"),
+const PLACES=[
+  {exp:0,name:"ones"},{exp:1,name:"tens"},{exp:2,name:"hundreds"},
+  {exp:3,name:"thousands"},{exp:4,name:"ten thousands"},
+  {exp:5,name:"hundred thousands"},{exp:6,name:"millions"}
+];
+const DIFF={
+  easy:{allowedExps:[0,1],minLen:2,maxLen:3},
+  medium:{allowedExps:[2,3],minLen:3,maxLen:5},
+  hard:{allowedExps:[6],minLen:7,maxLen:7}
+};
+const NAME_TILES=PLACES.map(p=>p.name);
 
-    // Summary
-    incorrectList: E("#incorrectList"), incItems: E("#incItems"),
-    sumTotal: E("#sumTotal"), sumCorrect: E("#sumCorrect"),
-    sumAcc: E("#sumAcc"), sumScore: E("#sumScore"), sumStreak: E("#sumStreak"),
+let difficulty="easy",current=null,evaluated=false,correct=0,incorrect=0;
 
-    // Worksheet
-    wsCount: E("#wsCount"),
-    wsGen: E("#wsGen"), wsRevealAll: E("#wsRevealAll"), wsHideAll: E("#wsHideAll"),
-    wsGrid: E("#wsGrid"),
-
-    // Modal
-    howto: E("#howtoModal"), closeHowto: E("#closeHowto")
-  };
-
-  // ---------- Config ----------
-  const PLACES = [
-    {exp:0, key:"ones", name:"ones"},
-    {exp:1, key:"tens", name:"tens"},
-    {exp:2, key:"hundreds", name:"hundreds"},
-    {exp:3, key:"thousands", name:"thousands"},
-    {exp:4, key:"ten-thousands", name:"ten thousands"},
-    {exp:5, key:"hundred-thousands", name:"hundred thousands"},
-    {exp:6, key:"millions", name:"millions"},
-  ];
-
-  const DIFF = {
-    easy:   { allowedExps:[0,1], minLen:2, maxLen:3 },
-    medium: { allowedExps:[2,3], minLen:3, maxLen:5 },
-    hard:   { allowedExps:[6],   minLen:7, maxLen:7 },
-    mixed:  { allowedExps:[0,1,2,3,6], minLen:2, maxLen:7 }
-  };
-
-  // ---------- State ----------
-  let state = {
-    round:0, total:0, correct:0, score:0, streak:0,
-    timerOn:false, timeRemaining:0, timerId:null, soundOn:true,
-    incorrect:[],
-    // current problem
-    digits:[], underlineIndex:0, exp:0, digit:0, number:0, placeName:"", placeValue:0
-  };
-
-  // ---------- Utilities ----------
-  function randInt(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
-  function sample(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
-  function formatWithSpaces(n){
-    const sign = n<0 ? "-" : "";
-    const s = String(Math.abs(n));
-    if (s.length<=3) return sign + s;
-    const r = s.split("").reverse();
-    let out=[]; for (let i=0;i<r.length;i++){ if(i>0 && i%3===0) out.push(" "); out.push(r[i]); }
-    return sign + out.reverse().join("");
+function formatWithSpaces(n){
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g," ");
+}
+function renderUnderlined(digits,idx){
+  let html="";
+  for(let i=0;i<digits.length;i++){
+    html+=i===idx?`<span class="under">${digits[i]}</span>`:digits[i];
+    const rem=digits.length-i-1;if(rem>0&&rem%3===0)html+=" ";
   }
-  function showPopup(msg){ els.popup.textContent = msg; els.popup.style.display="block"; setTimeout(()=>els.popup.style.display="none", 900); }
-  function beep(ok){
-    if (!state.soundOn) return;
-    const C=new (window.AudioContext||window.webkitAudioContext)(), o=C.createOscillator(), g=C.createGain();
-    o.type="sine"; o.frequency.value=ok?880:220; g.gain.value=0.12; o.connect(g); g.connect(C.destination); o.start(); setTimeout(()=>{o.stop();C.close();},150);
-  }
+  return html;
+}
+function placeInfo(exp){return PLACES.find(p=>p.exp===exp)}
 
-  function placeInfoByExp(exp){ return PLACES.find(p=>p.exp===exp); }
+function generate(){
+  const cfg=DIFF[difficulty],exp=sample(cfg.allowedExps);
+  const len=Math.max(exp+1,randInt(cfg.minLen,cfg.maxLen));
+  const digits=Array.from({length:len},()=>randInt(0,9));
+  if(digits[0]===0)digits[0]=randInt(1,9);
+  const underlineIndex=len-1-exp;
+  digits[underlineIndex]=randInt(1,9);
+  const digit=digits[underlineIndex];
+  const number=Number(digits.join(""));
+  const place=placeInfo(exp).name;
+  const value=digit*10**exp;
+  return {digits,underlineIndex,exp,digit,number,place,value};
+}
+function valueTiles(q){
+  const pool=new Set([q.value]);
+  [q.exp-1,q.exp+1].forEach(e=>{if(e>=0&&e<=6)pool.add(q.digit*10**e)});
+  for(let x=1;x<=9;x++)if(x!==q.digit)pool.add(x*10**q.exp);
+  [1,10,100,1000,10000,100000,1000000].forEach(x=>pool.add(x));
+  let arr=[...pool];
+  for(let i=arr.length-1;i>0;i--){const j=randInt(0,i);[arr[i],arr[j]]=[arr[j],arr[i]]}
+  arr=arr.slice(0,9);if(!arr.includes(q.value))arr[0]=q.value;
+  return arr.sort(()=>Math.random()-.5);
+}
+function clearDrops(){
+  $("dropName").innerHTML='<span class="placeholder">Place Name</span>';
+  $("dropValue").innerHTML='<span class="placeholder">Place Value</span>';
+  $("dropName").removeAttribute("data-val");$("dropValue").removeAttribute("data-val");
+}
+function placeInto(target,data){
+  if(evaluated)return;
+  const type=target===$("dropName")?"name":"value";
+  if(data.type!==type)return;
+  target.textContent=data.type==="name"?data.val:formatWithSpaces(data.val);
+  target.dataset.val=data.val;
+}
+function setupDrop(el){
+  ["dragover","dragenter"].forEach(evt=>el.addEventListener(evt,e=>{e.preventDefault();el.classList.add("active")}));
+  ["dragleave","drop"].forEach(evt=>el.addEventListener(evt,()=>el.classList.remove("active")));
+  el.addEventListener("drop",e=>{e.preventDefault();try{placeInto(el,JSON.parse(e.dataTransfer.getData("text/plain")))}catch{}});
+}
+setupDrop($("dropName"));setupDrop($("dropValue"));
 
-  function renderUnderlined(digits, underlineIdx){
-    const len = digits.length;
-    let html = "";
-    for (let i=0;i<len;i++){
-      const d = digits[i];
-      if (i===underlineIdx) html += `<span class="under">${d}</span>`;
-      else html += d;
-      const remaining = len - i - 1;
-      if (remaining>0 && remaining%3===0) html += " ";
-    }
-    return html;
-  }
-
-  // ---------- Problem generator ----------
-  function genProblem(){
-    const mode = els.difficulty.value;
-    const cfg = DIFF[mode];
-    const exp = sample(cfg.allowedExps);
-    const len = Math.max(exp+1, randInt(cfg.minLen, cfg.maxLen));
-    const digits = new Array(len).fill(0).map(()=>randInt(0,9));
-    if (digits[0]===0) digits[0] = randInt(1,9);
-    const underlineIdx = len - 1 - exp;
-    digits[underlineIdx] = randInt(1,9);
-    const digit = digits[underlineIdx];
-    const number = parseInt(digits.join(""),10);
-    const place = placeInfoByExp(exp);
-    const placeValue = digit * Math.pow(10,exp);
-
-    state.digits = digits;
-    state.underlineIndex = underlineIdx;
-    state.exp = exp;
-    state.digit = digit;
-    state.number = number;
-    state.placeName = place.name;
-    state.placeValue = placeValue;
-
-    els.gameNumber.innerHTML = renderUnderlined(digits, underlineIdx);
-  }
-
-  // ---------- Game Mode: racks & drops ----------
-  const NAME_TILES = ["ones","tens","hundreds","thousands","ten thousands","hundred thousands","millions"];
-  function valueTileSet(){
-    const correct = state.placeValue;
-    const exp = state.exp, d = state.digit;
-    const pool = new Set([correct]);
-    [exp-1, exp+1].forEach(e=>{ if (e>=0 && e<=6) pool.add(d * Math.pow(10,e)); });
-    [1,2,3,4,5,6,7,8,9].forEach(x=>{ if (x!==d) pool.add(x * Math.pow(10,exp)); });
-    pool.add(1); pool.add(10); pool.add(1000);
-    const arr = Array.from(pool);
-    const shuffled = arr.sort(()=>Math.random()-0.5).slice(0,9);
-    if (!shuffled.includes(correct)) { shuffled[0] = correct; }
-    return shuffled.sort(()=>Math.random()-0.5);
-  }
-
-  function buildRacks(){
-    els.rackNames.innerHTML = "";
-    NAME_TILES.forEach(t=>{
-      const b = document.createElement("button");
-      b.className = "tile"; b.draggable = true; b.setAttribute("data-type","name"); b.setAttribute("data-val", t);
-      b.textContent = t;
-      b.addEventListener("dragstart", e=> e.dataTransfer.setData("text/plain", JSON.stringify({type:"name", val:t})));
-      b.addEventListener("click", ()=> placeInto(els.dropName, {type:"name", val:t}));
-      els.rackNames.appendChild(b);
-    });
-
-    els.rackValues.innerHTML = "";
-    valueTileSet().forEach(v=>{
-      const b = document.createElement("button");
-      b.className = "tile"; b.draggable = true; b.setAttribute("data-type","value"); b.setAttribute("data-val", v);
-      b.textContent = formatWithSpaces(v);
-      b.addEventListener("dragstart", e=> e.dataTransfer.setData("text/plain", JSON.stringify({type:"value", val:v})));
-      b.addEventListener("click", ()=> placeInto(els.dropValue, {type:"value", val:v}));
-      els.rackValues.appendChild(b);
-    });
-  }
-
-  function setupDrop(el){
-    ["dragover","dragenter"].forEach(evt=>{
-      el.addEventListener(evt, e=>{ e.preventDefault(); el.classList.add("active"); });
-    });
-    ["dragleave","drop"].forEach(evt=>{
-      el.addEventListener(evt, ()=> el.classList.remove("active"));
-    });
-    el.addEventListener("drop", e=>{
-      e.preventDefault();
-      const data = JSON.parse(e.dataTransfer.getData("text/plain"));
-      placeInto(el, data);
-    });
-  }
-  setupDrop(els.dropName); setupDrop(els.dropValue);
-
-  function placeInto(target, data){
-    const type = target===els.dropName? "name":"value";
-    if (data.type !== type) return;
-    target.innerHTML = `<span>${data.type==="name"? data.val : formatWithSpaces(data.val)}</span>`;
-    target.setAttribute("data-val", data.val);
-  }
-
-  function clearDrops(){
-    els.dropName.innerHTML = `<span class="placeholder">Place Name</span>`;
-    els.dropValue.innerHTML = `<span class="placeholder">Place Value</span>`;
-    els.dropName.removeAttribute("data-val"); els.dropValue.removeAttribute("data-val");
-  }
-
-  // ---------- Game: Steps & summary ----------
-  function buildSteps(){
-    const nStr = formatWithSpaces(state.number);
-    const pv = formatWithSpaces(state.placeValue);
-    els.stepsContent.innerHTML = `
-      <div>Number: <b>${nStr}</b></div>
-      <div>Underlined digit: <b>${state.digit}</b></div>
-      <div>Place: <b>${state.placeName}</b> (10<sup>${state.exp}</sup>)</div>
-      <div>Value of the digit: <b>${state.digit} × 10<sup>${state.exp}</sup> = ${pv}</b></div>
-    `;
-    els.steps.style.display = "block";
-  }
-
-  function updateSummary(){
-    els.sumTotal.textContent = state.total;
-    els.sumCorrect.textContent = state.correct;
-    els.sumStreak.textContent = state.streak;
-    const acc = state.total ? Math.round(100*state.correct/state.total) : 0;
-    els.sumAcc.textContent = acc + "%";
-    els.sumScore.textContent = state.score;
-    els.incorrectList.querySelector("summary").textContent = "Incorrect Rounds (" + state.incorrect.length + ")";
-    els.incItems.innerHTML = "";
-    state.incorrect.forEach((it)=>{
-      const div = document.createElement("div");
-      div.style.border = "1px solid #334155"; div.style.borderRadius = "10px"; div.style.padding = "8px";
-      div.innerHTML = `
-        <div><b>Round ${it.round}</b></div>
-        <div>${formatWithSpaces(it.number)}</div>
-        <div>You chose: <b>${it.name||'-'}</b> & <b>${it.value!==undefined?formatWithSpaces(it.value):'-'}</b></div>
-        <div>Correct: <b>${it.placeName}</b> & <b>${formatWithSpaces(it.placeValue)}</b></div>
-      `;
-      els.incItems.appendChild(div);
-    });
-  }
-
-  function showFeedback(ok, msg){
-    els.feedback.style.display = "block";
-    els.feedback.className = "feedback " + (ok?"ok":"bad");
-    els.feedback.textContent = msg;
-    beep(ok);
-  }
-  function clearFeedback(){
-    els.feedback.style.display = "none"; els.feedback.className = "feedback"; els.feedback.textContent = "";
-    els.steps.style.display = "none"; els.steps.open = false;
-  }
-
-  // ---------- Game: Round control ----------
-  function nextRound(){
-    clearFeedback();
-    clearDrops();
-    state.round += 1; els.roundNum.textContent = state.round;
-    genProblem();
-    buildRacks();
-    els.nextBtn.disabled = true;
-  }
-
-  function submitRound(){
-    const pickedName = (els.dropName.getAttribute("data-val")||"").toLowerCase();
-    const pickedVal = parseInt(els.dropValue.getAttribute("data-val")||"NaN",10);
-    if (!pickedName || isNaN(pickedVal)){
-      showFeedback(false, "Place a name and a value first.");
-      return;
-    }
-    const ok = (pickedName === state.placeName) && (pickedVal === state.placeValue);
-    state.total += 1;
-    if (ok){
-      state.correct += 1; state.streak += 1; state.score += 10;
-      if (state.streak % 5 === 0){ state.score += 5; showPopup("Streak bonus +5!"); }
-      showFeedback(true, "Correct! +10");
-    }else{
-      state.streak = 0;
-      showFeedback(false, "Not quite. See steps below.");
-      state.incorrect.push({
-        round: state.round, number: state.number,
-        name: pickedName, value: pickedVal,
-        placeName: state.placeName, placeValue: state.placeValue
-      });
-    }
-    updateSummary();
-    buildSteps();
-    els.nextBtn.disabled = false;
-  }
-
-  // ---------- Timer ----------
-  function startTimerIfNeeded(){
-    if (!state.timerOn || state.timerId) return;
-    tickTimer();
-    state.timerId = setInterval(tickTimer, 1000);
-  }
-  function tickTimer(){
-    if (state.timeRemaining <= 0){
-      stopTimer(); els.timeLeft.textContent = "0 s";
-      showPopup("Time up! See summary.");
-      els.submitBtn.disabled = true; els.nextBtn.disabled = false;
-      return;
-    }
-    state.timeRemaining -= 1; els.timeLeft.textContent = state.timeRemaining + " s";
-  }
-  function stopTimer(){ if (state.timerId){ clearInterval(state.timerId); state.timerId=null; } }
-  function resetSession(){
-    stopTimer();
-    state.total=0; state.correct=0; state.score=0; state.streak=0; state.incorrect=[];
-    els.timeLeft.textContent = ""; els.submitBtn.disabled = false; els.nextBtn.disabled = true;
-    updateSummary();
-    if (els.modeSel.value==="game") { state.round=0; nextRound(); }
-    else { buildWorksheet(); }
-  }
-
-  // ---------- Worksheet ----------
-  function wsCard(problem, index){
-    const wrap = document.createElement("div");
-    wrap.className = "wcard";
-    wrap.setAttribute("data-exp", problem.exp);
-    wrap.setAttribute("data-digit", problem.digit);
-    wrap.setAttribute("data-value", problem.value);
-    wrap.innerHTML = `
-      <div class="wlabel">${index+1}</div>
-      <div class="wq">${renderUnderlined(problem.digits, problem.underlineIdx)}</div>
-      <div class="wbtns">
-        <button class="btn secondary wReveal">Reveal</button>
-      </div>
-      <div class="wans">
-        <div>Place: <span class="name">${placeInfoByExp(problem.exp).name}</span></div>
-        <div>Value: <span class="value">${formatWithSpaces(problem.value)}</span></div>
-      </div>
-    `;
-    const btn = wrap.querySelector(".wReveal");
-    const ans = wrap.querySelector(".wans");
-    btn.addEventListener("click", ()=>{
-      const show = ans.style.display!=="block";
-      ans.style.display = show? "block":"none";
-      btn.textContent = show? "Hide":"Reveal";
-    });
-    return wrap;
-  }
-
-  function genOneForWS(){
-    const mode = els.difficulty.value;
-    const cfg = DIFF[mode];
-    const exp = sample(cfg.allowedExps);
-    const len = Math.max(exp+1, randInt(cfg.minLen, cfg.maxLen));
-    const digits = new Array(len).fill(0).map(()=>randInt(0,9));
-    if (digits[0]===0) digits[0]=randInt(1,9);
-    const underlineIdx = len - 1 - exp;
-    digits[underlineIdx] = randInt(1,9);
-    const digit = digits[underlineIdx];
-    const value = digit * Math.pow(10, exp);
-    return {digits, underlineIdx, exp, digit, value};
-  }
-
-  function buildWorksheet(){
-    els.wsGrid.innerHTML = "";
-    const count = parseInt(els.wsCount.value,10);
-    const arr = Array.from({length:count}, genOneForWS);
-    arr.forEach((p,i)=> els.wsGrid.appendChild(wsCard(p,i)));
-  }
-
-  // ---------- Events ----------
-  els.submitBtn.addEventListener("click", submitRound);
-  els.nextBtn.addEventListener("click", ()=>{ nextRound(); startTimerIfNeeded(); });
-  els.clearBtn.addEventListener("click", clearDrops);
-
-  els.difficulty.addEventListener("change", ()=>{
-    if (els.modeSel.value==="game") nextRound();
-    else buildWorksheet();
+function buildRacks(){
+  $("rackNames").innerHTML="";
+  NAME_TILES.forEach(t=>{
+    const b=document.createElement("button");b.className="tile";b.type="button";b.draggable=true;b.textContent=t;
+    b.addEventListener("dragstart",e=>e.dataTransfer.setData("text/plain",JSON.stringify({type:"name",val:t})));
+    b.addEventListener("click",()=>placeInto($("dropName"),{type:"name",val:t}));
+    $("rackNames").appendChild(b);
   });
-
-  els.modeSel.addEventListener("change", ()=>{
-    const m = els.modeSel.value;
-    if (m==="game"){
-      els.gameMode.style.display = "block"; els.wsMode.style.display = "none";
-      els.titleGame.style.display="inline"; els.titleWS.style.display="none";
-      els.summaryCard.style.display="block";
-      state.round=0; nextRound();
-    }else{
-      els.gameMode.style.display = "none"; els.wsMode.style.display = "block";
-      els.titleGame.style.display="none"; els.titleWS.style.display="inline";
-      els.summaryCard.style.display="none";
-      buildWorksheet();
-    }
+  $("rackValues").innerHTML="";
+  valueTiles(current).forEach(v=>{
+    const b=document.createElement("button");b.className="tile";b.type="button";b.draggable=true;b.textContent=formatWithSpaces(v);
+    b.addEventListener("dragstart",e=>e.dataTransfer.setData("text/plain",JSON.stringify({type:"value",val:v})));
+    b.addEventListener("click",()=>placeInto($("dropValue"),{type:"value",val:v}));
+    $("rackValues").appendChild(b);
   });
+}
+function newQuestion(){
+  current=generate();evaluated=false;
+  $("gameNumber").innerHTML=renderUnderlined(current.digits,current.underlineIndex);
+  clearDrops();buildRacks();
+  $("feedback").style.display="none";$("feedback").className="feedback";$("feedback").textContent="";
+  $("steps").style.display="none";$("steps").innerHTML="";
+  $("submitBtn").disabled=false;$("nextBtn").disabled=true;
+}
+function submit(){
+  if(evaluated)return;
+  const name=($("dropName").dataset.val||"").toLowerCase();
+  const value=Number($("dropValue").dataset.val);
+  if(!name||!Number.isFinite(value)){
+    $("feedback").style.display="block";$("feedback").className="feedback";$("feedback").textContent="Place a name and a value first.";
+    return;
+  }
+  evaluated=true;$("submitBtn").disabled=true;$("nextBtn").disabled=false;
+  const ok=name===current.place&&value===current.value;
+  if(ok){
+    correct++;$("correct").textContent=correct;
+    $("feedback").className="feedback ok";$("feedback").textContent="Correct!";
+  }else{
+    incorrect++;$("incorrect").textContent=incorrect;
+    $("feedback").className="feedback bad";$("feedback").textContent=`Not quite. Correct: ${current.place} and ${formatWithSpaces(current.value)}.`;
+    $("steps").innerHTML=`Number: <b>${formatWithSpaces(current.number)}</b><br>Underlined digit: <b>${current.digit}</b><br>Place: <b>${current.place}</b><br>Value: <b>${current.digit} × 10<sup>${current.exp}</sup> = ${formatWithSpaces(current.value)}</b>`;
+    $("steps").style.display="block";
+  }
+  $("feedback").style.display="block";
+}
+function clear(){if(evaluated)return;clearDrops()}
 
-  els.wsGen.addEventListener("click", buildWorksheet);
-  els.wsCount.addEventListener("change", buildWorksheet);
-  els.wsRevealAll.addEventListener("click", ()=>{
-    els.wsGrid.querySelectorAll(".wans").forEach(n=>{ n.style.display="block"; });
-    els.wsGrid.querySelectorAll(".wReveal").forEach(b=> b.textContent="Hide");
-  });
-  els.wsHideAll.addEventListener("click", ()=>{
-    els.wsGrid.querySelectorAll(".wans").forEach(n=>{ n.style.display="none"; });
-    els.wsGrid.querySelectorAll(".wReveal").forEach(b=> b.textContent="Reveal");
-  });
+document.querySelectorAll(".level").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".level").forEach(x=>x.classList.remove("active"));b.classList.add("active");difficulty=b.dataset.diff;newQuestion();
+}));
+$("newBtn").addEventListener("click",newQuestion);$("submitBtn").addEventListener("click",submit);$("nextBtn").addEventListener("click",newQuestion);$("clearBtn").addEventListener("click",clear);
+document.addEventListener("keydown",e=>{
+  if($("practiceCard").style.display==="none")return;
+  if(e.key==="Enter"){e.preventDefault();evaluated?newQuestion():submit()}
+  if(e.key==="Escape"){e.preventDefault();clear()}
+});
 
-  els.timerToggle.addEventListener("change", ()=>{
-    const on = els.timerToggle.checked;
-    els.timerLen.disabled = !on;
-    if (!on){ stopTimer(); state.timerOn=false; state.timeRemaining=0; els.timeLeft.textContent=""; }
-    else { state.timerOn=true; state.timeRemaining=parseInt(els.timerLen.value,10); els.timeLeft.textContent=state.timeRemaining + " s"; startTimerIfNeeded(); }
-  });
-  els.timerLen.addEventListener("change", ()=>{
-    if (els.timerToggle.checked){ state.timeRemaining = parseInt(els.timerLen.value,10); els.timeLeft.textContent = state.timeRemaining + " s"; }
-  });
-  els.soundToggle.addEventListener("change", ()=>{ state.soundOn = els.soundToggle.checked; });
-  els.contrastToggle.addEventListener("change", ()=>{ document.body.classList.toggle("hc", els.contrastToggle.checked); });
-  els.resetBtn.addEventListener("click", resetSession);
+function showPractice(){$("practiceTab").classList.add("active");$("worksheetTab").classList.remove("active");$("practiceCard").style.display="block";$("worksheetCard").style.display="none"}
+function showWorksheet(){$("worksheetTab").classList.add("active");$("practiceTab").classList.remove("active");$("practiceCard").style.display="none";$("worksheetCard").style.display="block"}
+$("practiceTab").addEventListener("click",showPractice);$("worksheetTab").addEventListener("click",showWorksheet);
 
-  // keyboard helpers (Game)
-  document.addEventListener("keydown", (e)=>{
-    if (document.getElementById("howtoModal").style.display === "flex") return;
-    if (els.modeSel.value!=="game") return;
-    if (e.key==="Enter"){ submitRound(); }
-    else if (e.key==="Escape"){ clearDrops(); }
-  });
+function wsCard(q,i){
+  const c=document.createElement("div");c.className="wcard";
+  c.innerHTML=`<div class="wlabel">${i+1}</div><div class="wq">${renderUnderlined(q.digits,q.underlineIndex)}</div>`;
+  const a=document.createElement("div");a.className="wans";a.innerHTML=`Place: <b>${q.place}</b><br>Value: <b>${formatWithSpaces(q.value)}</b>`;
+  const b=document.createElement("button");b.type="button";b.className="no-print";b.textContent="Reveal";b.addEventListener("click",()=>{a.classList.toggle("show");b.textContent=a.classList.contains("show")?"Hide":"Reveal"});
+  c.append(b,a);return c;
+}
+function generateWs(){
+  const n=Number($("wsCount").value),grid=$("wsGrid");grid.innerHTML="";
+  for(let i=0;i<n;i++)grid.appendChild(wsCard(generate(),i));
+  const labels={easy:"Foundation",medium:"Core",hard:"Challenge"};$("wsMeta").textContent=`${labels[difficulty]} • ${n} questions`;
+  $("wsRevealAll").disabled=$("wsHideAll").disabled=$("printBtn").disabled=false;
+}
+$("wsGen").addEventListener("click",generateWs);
+$("wsRevealAll").addEventListener("click",()=>document.querySelectorAll(".wans").forEach(x=>x.classList.add("show")));
+$("wsHideAll").addEventListener("click",()=>document.querySelectorAll(".wans").forEach(x=>x.classList.remove("show")));
+$("printBtn").addEventListener("click",()=>window.print());
 
-  // Modal
-  function openHowto(){ els.howto.style.display = "flex"; els.howto.setAttribute("aria-hidden","false"); }
-  function closeHowto(){ els.howto.style.display = "none"; els.howto.setAttribute("aria-hidden","true"); nextRound(); }
-  els.closeHowto.addEventListener("click", ()=>{ closeHowto(); });
-
-  // ---------- Init ----------
-  (function init(){
-    state.soundOn = els.soundToggle.checked;
-    document.body.classList.toggle("hc", els.contrastToggle.checked);
-    openHowto();
-    els.timerLen.disabled = !els.timerToggle.checked;
-  })();
-
+window.__MMM_TEST__={generate,DIFF};
+newQuestion();
 })();
 </script>
 </body>
