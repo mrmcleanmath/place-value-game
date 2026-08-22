@@ -52,6 +52,12 @@ select{font:inherit;background:#0f172a;color:var(--text);border:1px solid var(--
 .wans{display:none;border-top:1px dashed #334155;padding-top:8px;color:#cbd5e1}
 .wans.show{display:block}
 .footer{text-align:center;color:var(--muted);font-size:12px;margin-top:14px}
+.challengeTask{display:none}
+.answerRow{display:flex;justify-content:center;align-items:center;gap:10px;margin:10px 0 4px}
+.challengeInput{width:170px;max-width:60vw;font:inherit;font-size:24px;font-weight:900;text-align:center;background:#0f172a;color:var(--text);border:1px solid #334155;border-radius:12px;padding:11px 12px}
+.challengeInput:focus{outline:2px solid var(--accent);outline-offset:2px}
+.timesLabel{font-size:18px;font-weight:900;color:#cbd5e1}
+.wsPrompt{text-align:center;color:#cbd5e1;line-height:1.45;margin:0 0 8px}
 @media(max-width:700px){.drops,.racks,.wgrid{grid-template-columns:1fr}}
 @media print{
   body{background:#fff;color:#000}.wrap{max-width:none;padding:0}
@@ -66,7 +72,7 @@ select{font:inherit;background:#0f172a;color:var(--text);border:1px solid var(--
 <header>
   <div>
     <h1>Place Value</h1>
-    <div class="subtitle">Identify the underlined digit’s place and value.</div>
+    <div class="subtitle">Identify place names and place values, then compare the values of digit positions.</div>
   </div>
   <div class="tabs">
     <button id="practiceTab" class="active" type="button">Practice</button>
@@ -77,27 +83,37 @@ select{font:inherit;background:#0f172a;color:var(--text);border:1px solid var(--
 <section id="practiceCard" class="card">
   <div class="toolbar">
     <div>
-      <div class="label">Difficulty</div>
+      <div class="label">Mode</div>
       <div class="levels">
-        <button class="level active" data-diff="easy" type="button">Foundation</button>
-        <button class="level" data-diff="medium" type="button">Core</button>
-        <button class="level" data-diff="hard" type="button">Challenge</button>
+        <button class="level active" data-diff="foundation" type="button">Foundation</button>
+        <button class="level" data-diff="challenge" type="button">Challenge</button>
       </div>
     </div>
     <button id="newBtn" type="button">New Question</button>
   </div>
 
   <div id="gameNumber" class="number"></div>
-  <p class="prompt">Place the correct <b>Place Name</b> and <b>Place Value</b> into the slots.</p>
 
-  <div class="drops">
-    <div id="dropName" class="drop" tabindex="0"><span class="placeholder">Place Name</span></div>
-    <div id="dropValue" class="drop" tabindex="0"><span class="placeholder">Place Value</span></div>
+  <div id="foundationTask">
+    <p class="prompt">Place the correct <b>Place Name</b> and <b>Place Value</b> into the slots.</p>
+
+    <div class="drops">
+      <div id="dropName" class="drop" tabindex="0"><span class="placeholder">Place Name</span></div>
+      <div id="dropValue" class="drop" tabindex="0"><span class="placeholder">Place Value</span></div>
+    </div>
+
+    <div class="racks">
+      <div><div class="rackTitle">Place Names</div><div id="rackNames" class="rack"></div></div>
+      <div><div class="rackTitle">Place Values</div><div id="rackValues" class="rack"></div></div>
+    </div>
   </div>
 
-  <div class="racks">
-    <div><div class="rackTitle">Place Names</div><div id="rackNames" class="rack"></div></div>
-    <div><div class="rackTitle">Place Values</div><div id="rackValues" class="rack"></div></div>
+  <div id="challengeTask" class="challengeTask">
+    <p id="challengePrompt" class="prompt"></p>
+    <div class="answerRow">
+      <input id="challengeInput" class="challengeInput" type="number" min="1" step="1" inputmode="numeric" autocomplete="off" aria-label="Answer">
+      <span class="timesLabel">times</span>
+    </div>
   </div>
 
   <div class="controls">
@@ -119,7 +135,7 @@ select{font:inherit;background:#0f172a;color:var(--text);border:1px solid var(--
   <div class="ws-top">
     <div>
       <div style="font-size:19px;font-weight:900">Worksheet</div>
-      <div id="wsMeta" class="subtitle">Generate place-value questions.</div>
+      <div id="wsMeta" class="subtitle">Generate questions from the selected mode.</div>
     </div>
     <div class="row no-print">
       <label style="font-size:13px;font-weight:800">Questions
@@ -149,18 +165,23 @@ const PLACES=[
   {exp:3,name:"thousands"},{exp:4,name:"ten thousands"},
   {exp:5,name:"hundred thousands"},{exp:6,name:"millions"}
 ];
-const DIFF={
-  easy:{allowedExps:[0,1],minLen:2,maxLen:3},
-  medium:{allowedExps:[2,3],minLen:3,maxLen:5},
-  hard:{allowedExps:[6],minLen:7,maxLen:7}
-};
+
+// These are the three original question pools.
+// Foundation now mixes questions from all three.
+const ORIGINAL_POOLS=[
+  {allowedExps:[0,1],minLen:2,maxLen:3},
+  {allowedExps:[2,3],minLen:3,maxLen:5},
+  {allowedExps:[6],minLen:7,maxLen:7}
+];
+
 const NAME_TILES=PLACES.map(p=>p.name);
 
-let difficulty="easy",current=null,evaluated=false,correct=0,incorrect=0;
+let difficulty="foundation",current=null,evaluated=false,correct=0,incorrect=0;
 
 function formatWithSpaces(n){
   return String(n).replace(/\B(?=(\d{3})+(?!\d))/g," ");
 }
+
 function renderUnderlined(digits,idx){
   let html="";
   for(let i=0;i<digits.length;i++){
@@ -169,10 +190,12 @@ function renderUnderlined(digits,idx){
   }
   return html;
 }
+
 function placeInfo(exp){return PLACES.find(p=>p.exp===exp)}
 
-function generate(){
-  const cfg=DIFF[difficulty],exp=sample(cfg.allowedExps);
+function generateFoundation(){
+  const cfg=sample(ORIGINAL_POOLS);
+  const exp=sample(cfg.allowedExps);
   const len=Math.max(exp+1,randInt(cfg.minLen,cfg.maxLen));
   const digits=Array.from({length:len},()=>randInt(0,9));
   if(digits[0]===0)digits[0]=randInt(1,9);
@@ -182,8 +205,68 @@ function generate(){
   const number=Number(digits.join(""));
   const place=placeInfo(exp).name;
   const value=digit*10**exp;
-  return {digits,underlineIndex,exp,digit,number,place,value};
+  return {kind:"foundation",digits,underlineIndex,exp,digit,number,place,value};
 }
+
+const CHALLENGE_COMBOS=[];
+// Challenge compares the VALUE OF THE POSITIONS, not the values of the digits themselves.
+// Moving one place left makes a position 10 times as valuable; two places = 100 times, etc.
+for(let expLow=0;expLow<=5;expLow++){
+  for(let expHigh=expLow+1;expHigh<=6;expHigh++){
+    CHALLENGE_COMBOS.push({
+      expLow,
+      expHigh,
+      ratio:10**(expHigh-expLow)
+    });
+  }
+}
+
+function generateChallenge(){
+  const combo=sample(CHALLENGE_COMBOS);
+  const {expHigh,expLow,ratio}=combo;
+
+  // Use two different non-zero digits and make each target digit appear only once,
+  // so it is always clear which positions the question refers to.
+  const digitHigh=randInt(1,9);
+  let digitLow=randInt(1,9);
+  while(digitLow===digitHigh)digitLow=randInt(1,9);
+
+  const len=Math.max(expHigh+1,randInt(Math.max(3,expHigh+1),7));
+  const digits=Array.from({length:len},()=>randInt(0,9));
+  if(digits[0]===0)digits[0]=randInt(1,9);
+
+  const highIndex=len-1-expHigh;
+  const lowIndex=len-1-expLow;
+
+  const blocked=new Set([digitHigh,digitLow]);
+  for(let i=0;i<digits.length;i++){
+    if(i===highIndex||i===lowIndex)continue;
+    let d=randInt(0,9);
+    let guard=0;
+    while(blocked.has(d)&&guard<30){d=randInt(0,9);guard++}
+    digits[i]=d;
+  }
+  digits[highIndex]=digitHigh;
+  digits[lowIndex]=digitLow;
+  if(digits[0]===0)digits[0]=randInt(1,9);
+
+  const number=Number(digits.join(""));
+  return {
+    kind:"challenge",digits,number,
+    digitHigh,digitLow,expHigh,expLow,
+    highPlace:placeInfo(expHigh).name,
+    lowPlace:placeInfo(expLow).name,
+    highPositionValue:10**expHigh,
+    lowPositionValue:10**expLow,
+    gap:expHigh-expLow,
+    ratio
+  };
+}
+
+function generate(){
+  return difficulty==="challenge"?generateChallenge():generateFoundation();
+}
+
 function valueTiles(q){
   const pool=new Set([q.value]);
   [q.exp-1,q.exp+1].forEach(e=>{if(e>=0&&e<=6)pool.add(q.digit*10**e)});
@@ -194,18 +277,21 @@ function valueTiles(q){
   arr=arr.slice(0,9);if(!arr.includes(q.value))arr[0]=q.value;
   return arr.sort(()=>Math.random()-.5);
 }
+
 function clearDrops(){
   $("dropName").innerHTML='<span class="placeholder">Place Name</span>';
   $("dropValue").innerHTML='<span class="placeholder">Place Value</span>';
   $("dropName").removeAttribute("data-val");$("dropValue").removeAttribute("data-val");
 }
+
 function placeInto(target,data){
-  if(evaluated)return;
+  if(evaluated||difficulty!=="foundation")return;
   const type=target===$("dropName")?"name":"value";
   if(data.type!==type)return;
   target.textContent=data.type==="name"?data.val:formatWithSpaces(data.val);
   target.dataset.val=data.val;
 }
+
 function setupDrop(el){
   ["dragover","dragenter"].forEach(evt=>el.addEventListener(evt,e=>{e.preventDefault();el.classList.add("active")}));
   ["dragleave","drop"].forEach(evt=>el.addEventListener(evt,()=>el.classList.remove("active")));
@@ -229,70 +315,157 @@ function buildRacks(){
     $("rackValues").appendChild(b);
   });
 }
-function newQuestion(){
-  current=generate();evaluated=false;
-  $("gameNumber").innerHTML=renderUnderlined(current.digits,current.underlineIndex);
-  clearDrops();buildRacks();
+
+function resetFeedback(){
   $("feedback").style.display="none";$("feedback").className="feedback";$("feedback").textContent="";
   $("steps").style.display="none";$("steps").innerHTML="";
-  $("submitBtn").disabled=false;$("nextBtn").disabled=true;
 }
-function submit(){
-  if(evaluated)return;
+
+function newQuestion(){
+  current=generate();evaluated=false;
+  resetFeedback();
+  $("submitBtn").disabled=false;$("nextBtn").disabled=true;
+
+  const isChallenge=difficulty==="challenge";
+  $("foundationTask").style.display=isChallenge?"none":"block";
+  $("challengeTask").style.display=isChallenge?"block":"none";
+
+  if(isChallenge){
+    $("gameNumber").textContent=formatWithSpaces(current.number);
+    $("challengePrompt").innerHTML=`In the number <b>${formatWithSpaces(current.number)}</b>, the value of the <b>${current.digitHigh}</b>’s position is how many times the value of the <b>${current.digitLow}</b>’s position?`;
+    $("challengeInput").value="";
+    setTimeout(()=>$("challengeInput").focus(),0);
+  }else{
+    $("gameNumber").innerHTML=renderUnderlined(current.digits,current.underlineIndex);
+    clearDrops();buildRacks();
+  }
+}
+
+function submitFoundation(){
   const name=($("dropName").dataset.val||"").toLowerCase();
   const value=Number($("dropValue").dataset.val);
   if(!name||!Number.isFinite(value)){
-    $("feedback").style.display="block";$("feedback").className="feedback";$("feedback").textContent="Place a name and a value first.";
-    return;
+    $("feedback").style.display="block";$("feedback").className="feedback";
+    $("feedback").textContent="Place a name and a value first.";
+    return false;
   }
-  evaluated=true;$("submitBtn").disabled=true;$("nextBtn").disabled=false;
+
   const ok=name===current.place&&value===current.value;
+  if(!ok){
+    $("feedback").className="feedback bad";
+    $("feedback").textContent=`Not quite. Correct: ${current.place} and ${formatWithSpaces(current.value)}.`;
+    $("steps").innerHTML=`Number: <b>${formatWithSpaces(current.number)}</b><br>Underlined digit: <b>${current.digit}</b><br>Place name: <b>${current.place}</b><br>Place value: <b>${current.digit} × 10<sup>${current.exp}</sup> = ${formatWithSpaces(current.value)}</b>`;
+    $("steps").style.display="block";
+  }
+  return ok;
+}
+
+function submitChallenge(){
+  const answer=Number($("challengeInput").value);
+  if(!Number.isFinite(answer)||$("challengeInput").value===""){
+    $("feedback").style.display="block";$("feedback").className="feedback";
+    $("feedback").textContent="Enter an answer first.";
+    return null;
+  }
+
+  const ok=answer===current.ratio;
+  if(!ok){
+    $("feedback").className="feedback bad";
+    $("feedback").textContent=`Not quite. The correct answer is ${formatWithSpaces(current.ratio)} times.`;
+    $("steps").innerHTML=
+      `<b>${current.digitHigh}</b> is in the <b>${current.highPlace}</b> place (${formatWithSpaces(current.highPositionValue)}).<br>`+
+      `<b>${current.digitLow}</b> is in the <b>${current.lowPlace}</b> place (${formatWithSpaces(current.lowPositionValue)}).<br>`+
+      `The ${current.highPlace} place is ${current.gap} place${current.gap===1?"":"s"} to the left, so it is <b>${formatWithSpaces(current.ratio)} times</b> the value of the ${current.lowPlace} place.`;
+    $("steps").style.display="block";
+  }
+  return ok;
+}
+
+function submit(){
+  if(evaluated)return;
+  const ok=difficulty==="challenge"?submitChallenge():submitFoundation();
+  if(ok===null||ok===false&&$("feedback").textContent==="Place a name and a value first.")return;
+
+  evaluated=true;$("submitBtn").disabled=true;$("nextBtn").disabled=false;
   if(ok){
     correct++;$("correct").textContent=correct;
     $("feedback").className="feedback ok";$("feedback").textContent="Correct!";
   }else{
     incorrect++;$("incorrect").textContent=incorrect;
-    $("feedback").className="feedback bad";$("feedback").textContent=`Not quite. Correct: ${current.place} and ${formatWithSpaces(current.value)}.`;
-    $("steps").innerHTML=`Number: <b>${formatWithSpaces(current.number)}</b><br>Underlined digit: <b>${current.digit}</b><br>Place: <b>${current.place}</b><br>Value: <b>${current.digit} × 10<sup>${current.exp}</sup> = ${formatWithSpaces(current.value)}</b>`;
-    $("steps").style.display="block";
   }
   $("feedback").style.display="block";
 }
-function clear(){if(evaluated)return;clearDrops()}
+
+function clear(){
+  if(evaluated)return;
+  if(difficulty==="challenge")$("challengeInput").value="";
+  else clearDrops();
+}
 
 document.querySelectorAll(".level").forEach(b=>b.addEventListener("click",()=>{
-  document.querySelectorAll(".level").forEach(x=>x.classList.remove("active"));b.classList.add("active");difficulty=b.dataset.diff;newQuestion();
+  document.querySelectorAll(".level").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");difficulty=b.dataset.diff;newQuestion();
 }));
-$("newBtn").addEventListener("click",newQuestion);$("submitBtn").addEventListener("click",submit);$("nextBtn").addEventListener("click",newQuestion);$("clearBtn").addEventListener("click",clear);
+
+$("newBtn").addEventListener("click",newQuestion);
+$("submitBtn").addEventListener("click",submit);
+$("nextBtn").addEventListener("click",newQuestion);
+$("clearBtn").addEventListener("click",clear);
+
 document.addEventListener("keydown",e=>{
   if($("practiceCard").style.display==="none")return;
   if(e.key==="Enter"){e.preventDefault();evaluated?newQuestion():submit()}
   if(e.key==="Escape"){e.preventDefault();clear()}
 });
 
-function showPractice(){$("practiceTab").classList.add("active");$("worksheetTab").classList.remove("active");$("practiceCard").style.display="block";$("worksheetCard").style.display="none"}
-function showWorksheet(){$("worksheetTab").classList.add("active");$("practiceTab").classList.remove("active");$("practiceCard").style.display="none";$("worksheetCard").style.display="block"}
-$("practiceTab").addEventListener("click",showPractice);$("worksheetTab").addEventListener("click",showWorksheet);
+function showPractice(){
+  $("practiceTab").classList.add("active");$("worksheetTab").classList.remove("active");
+  $("practiceCard").style.display="block";$("worksheetCard").style.display="none"
+}
+function showWorksheet(){
+  $("worksheetTab").classList.add("active");$("practiceTab").classList.remove("active");
+  $("practiceCard").style.display="none";$("worksheetCard").style.display="block"
+}
+$("practiceTab").addEventListener("click",showPractice);
+$("worksheetTab").addEventListener("click",showWorksheet);
 
 function wsCard(q,i){
   const c=document.createElement("div");c.className="wcard";
-  c.innerHTML=`<div class="wlabel">${i+1}</div><div class="wq">${renderUnderlined(q.digits,q.underlineIndex)}</div>`;
-  const a=document.createElement("div");a.className="wans";a.innerHTML=`Place: <b>${q.place}</b><br>Value: <b>${formatWithSpaces(q.value)}</b>`;
-  const b=document.createElement("button");b.type="button";b.className="no-print";b.textContent="Reveal";b.addEventListener("click",()=>{a.classList.toggle("show");b.textContent=a.classList.contains("show")?"Hide":"Reveal"});
+  const a=document.createElement("div");a.className="wans";
+
+  if(q.kind==="challenge"){
+    c.innerHTML=
+      `<div class="wlabel">${i+1}</div>`+
+      `<div class="wq">${formatWithSpaces(q.number)}</div>`+
+      `<div class="wsPrompt">The value of the <b>${q.digitHigh}</b>’s position is how many times the value of the <b>${q.digitLow}</b>’s position?</div>`;
+    a.innerHTML=
+      `<b>${q.digitHigh}</b>: ${q.highPlace} (${formatWithSpaces(q.highPositionValue)})<br>`+
+      `<b>${q.digitLow}</b>: ${q.lowPlace} (${formatWithSpaces(q.lowPositionValue)})<br>`+
+      `<b>${formatWithSpaces(q.ratio)} times</b>`;
+  }else{
+    c.innerHTML=`<div class="wlabel">${i+1}</div><div class="wq">${renderUnderlined(q.digits,q.underlineIndex)}</div>`;
+    a.innerHTML=`Place name: <b>${q.place}</b><br>Place value: <b>${formatWithSpaces(q.value)}</b>`;
+  }
+
+  const b=document.createElement("button");b.type="button";b.className="no-print";b.textContent="Reveal";
+  b.addEventListener("click",()=>{a.classList.toggle("show");b.textContent=a.classList.contains("show")?"Hide":"Reveal"});
   c.append(b,a);return c;
 }
+
 function generateWs(){
   const n=Number($("wsCount").value),grid=$("wsGrid");grid.innerHTML="";
   for(let i=0;i<n;i++)grid.appendChild(wsCard(generate(),i));
-  const labels={easy:"Foundation",medium:"Core",hard:"Challenge"};$("wsMeta").textContent=`${labels[difficulty]} • ${n} questions`;
+  const labels={foundation:"Foundation",challenge:"Challenge"};
+  $("wsMeta").textContent=`${labels[difficulty]} • ${n} questions`;
   $("wsRevealAll").disabled=$("wsHideAll").disabled=$("printBtn").disabled=false;
 }
+
 $("wsGen").addEventListener("click",generateWs);
 $("wsRevealAll").addEventListener("click",()=>document.querySelectorAll(".wans").forEach(x=>x.classList.add("show")));
 $("wsHideAll").addEventListener("click",()=>document.querySelectorAll(".wans").forEach(x=>x.classList.remove("show")));
 $("printBtn").addEventListener("click",()=>window.print());
 
-window.__MMM_TEST__={generate,DIFF};
+window.__MMM_TEST__={generate,generateFoundation,generateChallenge,ORIGINAL_POOLS};
 newQuestion();
 })();
 </script>
